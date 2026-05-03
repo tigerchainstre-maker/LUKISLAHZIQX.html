@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LUKISLAH ZIQX - Pro Architect Edition</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        :root {
+            --glass-pink: rgba(255, 182, 193, 0.4);
+            --glass-border: rgba(255, 255, 255, 0.3);
+            --text-color: #4a4a4a;
+            --accent: #ff85a1;
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            width: 100%; height: 100%;
+            overflow: hidden;
+            background: linear-gradient(135deg, #fce4ec 0%, #f8bbd0 100%);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+        }
+
+        /* Container Utama */
+        #app-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* 3D Canvas Viewport */
+        #canvas-3d {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 1;
+        }
+
+        /* Interface Overlay - Glassmorphism iOS 26 */
+        .glass-panel {
+            position: absolute;
+            background: var(--glass-pink);
+            backdrop-filter: blur(15px) saturate(180%);
+            -webkit-backdrop-filter: blur(15px) saturate(180%);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+
+        /* Header App */
+        .header-title {
+            position: absolute;
+            top: 20px;
+            width: 100%;
+            text-align: center;
+            font-weight: 800;
+            font-size: 24px;
+            color: #d81b60;
+            letter-spacing: 2px;
+            z-index: 10;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        /* Toolbar Melukis (Kiri - Procreate Style) */
+        .drawing-tools {
+            top: 20px;
+            left: 20px;
+            width: 180px;
+            padding: 15px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .tool-icon {
+            width: 40px; height: 40px;
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .tool-icon:hover { background: var(--accent); transform: scale(1.1); }
+
+        /* Panel Struktur (Kanan - Engineer Style) */
+        .structure-panel {
+            bottom: 20px;
+            right: 20px;
+            width: 280px;
+            padding: 20px;
+        }
+
+        .menu-item {
+            background: rgba(255, 255, 255, 0.2);
+            margin: 8px 0;
+            padding: 12px;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            font-weight: 500;
+            color: var(--text-color);
+        }
+
+        .menu-item:hover { background: rgba(255, 255, 255, 0.5); }
+
+        .preview-img {
+            width: 50px; height: 35px;
+            border-radius: 6px;
+            object-fit: cover;
+            background: #eee;
+        }
+
+        /* Status Bar Bawah */
+        .status-bar {
+            position: absolute;
+            bottom: 10px;
+            width: 100%;
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+            z-index: 5;
+        }
+
+        /* Pengatur Berus (Kiri Bawah) */
+        .brush-settings {
+            bottom: 20px;
+            left: 20px;
+            width: 200px;
+            padding: 15px;
+        }
+
+        .slider-ui {
+            width: 100%;
+            height: 10px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <div class="header-title">LUKISLAH ZIQX</div>
+
+    <div id="canvas-3d"></div>
+
+    <div class="glass-panel drawing-tools">
+        <div class="tool-icon">🖌️</div>
+        <div class="tool-icon">✏️</div>
+        <div class="tool-icon">✒️</div>
+        <div class="tool-icon">🎨</div>
+        <div class="tool-icon">🧼</div>
+        <div class="tool-icon">📐</div>
+        <div class="tool-icon">💧</div>
+        <div class="tool-icon">🔳</div>
+        <div class="tool-icon">⚙️</div>
+    </div>
+
+    <div class="glass-panel brush-settings">
+        <div style="font-size: 14px; margin-bottom: 10px;">Layers ⌵</div>
+        <div style="font-size: 14px; margin-bottom: 5px;">Brush Density</div>
+        <div class="slider-ui" style="background: linear-gradient(90deg, #fff, var(--accent));"></div>
+        <div class="slider-ui" style="background: rgba(255,255,255,0.5);"></div>
+    </div>
+
+    <div class="glass-panel structure-panel">
+        <div style="display: flex; justify-content: space-around; margin-bottom: 15px; font-size: 20px;">
+            🏠 📑 🏗️ ⚙️
+        </div>
+        <div style="font-size: 13px; color: #888; margin-bottom: 10px;">Pilih Idea Struktur ⌵</div>
+        
+        <div class="menu-item" onclick="changeModel('flat')">
+            <span>Rumah Flat Realistik</span>
+            <div class="preview-img">🏢</div>
+        </div>
+        <div class="menu-item" onclick="changeModel('banglo')">
+            <span>Banglo Realistik</span>
+            <div class="preview-img">🏡</div>
+        </div>
+        <div class="menu-item" onclick="changeModel('2tingkat')">
+            <span>2 Tingkat Realistik</span>
+            <div class="preview-img">🏠</div>
+        </div>
+        <div class="menu-item" onclick="changeModel('5tingkat')">
+            <span>Menara 5 Tingkat</span>
+            <div class="preview-img">🏛️</div>
+        </div>
+    </div>
+
+    <div class="status-bar">3D Banglo Moden: Rotasi Penuh 360° | by samsung 🔥</div>
+</div>
+
+<script>
+    // Inisialisasi Engine 3D (Three.js)
+    let scene, camera, renderer, controls, currentModel;
+
+    function init3D() {
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.getElementById('canvas-3d').appendChild(renderer.domElement);
+
+        // Pencahayaan Realistik (Studio Light)
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+        scene.add(ambientLight);
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+        directionalLight.position.set(5, 10, 7.5);
+        scene.add(directionalLight);
+
+        // Control 360 Darjah
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+
+        // Model Permulaan (Banglo)
+        createHouse('banglo');
+
+        camera.position.set(5, 5, 5);
+        animate();
+    }
+
+    function createHouse(type) {
+        if (currentModel) scene.remove(currentModel);
+        
+        const group = new THREE.Group();
+        
+        // Simulasi Struktur Realistik (Guna BoxGeometry sebagai Placeholder struktur)
+        // Dalam Production, ini akan memuatkan fail .GLB / .OBJ yang realistik
+        const material = new THREE.MeshStandardMaterial({ color: 0xeeeeee, roughness: 0.5 });
+        
+        if(type === 'banglo') {
+            const base = new THREE.Mesh(new THREE.BoxGeometry(4, 2, 3), material);
+            const roof = new THREE.Mesh(new THREE.ConeGeometry(3.5, 2, 4), new THREE.MeshStandardMaterial({color: 0x8b4513}));
+            roof.position.y = 2;
+            roof.rotation.y = Math.PI / 4;
+            group.add(base, roof);
+        } else if(type === '2tingkat') {
+            const floor1 = new THREE.Mesh(new THREE.BoxGeometry(3, 2, 3), material);
+            const floor2 = new THREE.Mesh(new THREE.BoxGeometry(3, 2, 3), material);
+            floor2.position.y = 2;
+            group.add(floor1, floor2);
+        } else {
+            const tower = new THREE.Mesh(new THREE.BoxGeometry(2, 6, 2), material);
+            group.add(tower);
+        }
+
+        currentModel = group;
+        scene.add(currentModel);
+    }
+
+    function changeModel(type) {
+        createHouse(type);
+    }
+
+    function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+    }
+
+    // Responsif jika pusing phone
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    init3D();
+</script>
+
+</body>
+</html>
